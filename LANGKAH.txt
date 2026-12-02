@@ -7,10 +7,14 @@ Jalankan dari dalam folder aol_v2.
    pip install numba          (opsional, mempercepat DTW)
  
 2. Jalankan aplikasi:
-   python app.py
- 
+   python app.py              (versi desktop / Tkinter)
+   python web_app.py          (versi web, browser terbuka otomatis di http://127.0.0.1:5000)
+                              Logika & model sama persis dengan app.py, tanpa paket tambahan.
+                              Izinkan akses mikrofon saat browser meminta.
+
 File yang dibutuhkan aplikasi:
    app.py, penilai.py, mfcc.py, dtw_knn.py, scorer.py,
+   web_app.py + web/index.html (khusus versi web),
    folder model/, models/scorer_clean+noise.pkl
  
 Kalau menambah atau mengganti rekaman dataset:
