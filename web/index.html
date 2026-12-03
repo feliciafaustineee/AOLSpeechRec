@@ -39,6 +39,12 @@
         ::-webkit-scrollbar-track { background: #F1F5F9; }
         ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
         button:disabled { cursor: not-allowed; opacity: .45; }
+        #btn-rec:disabled { opacity: 1; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { width: 40px; height: 40px; border-radius: 9999px; border: 4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .7s linear infinite; }
+        @keyframes live-dot { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+        .live-dot { animation: live-dot 1s infinite; }
+
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-mint-light selection:text-mint-dark">
@@ -75,9 +81,6 @@
             <div class="flex items-center gap-2 sm:gap-3">
                 <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs sm:text-sm font-bold" title="Streak latihan berturut-turut">
                     <span class="text-base leading-none">🔥</span><span id="streak-text">0 Hari</span>
-                </div>
-                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-mint-light border border-mint-border text-mint-dark text-xs font-bold">
-                    <i data-lucide="award" class="w-4 h-4 text-mint"></i><span id="level-text">Level: Pemula</span>
                 </div>
             </div>
         </div>
@@ -262,8 +265,19 @@
                             <p class="text-xs text-slate-400 mt-0.5">Klik tombol atau tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[11px]">Spasi</kbd></p>
                         </div>
                         <div class="flex items-end justify-center gap-1 h-12 w-full max-w-sm" id="level-bars"></div>
-                        <div class="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 min-h-[52px] flex items-center justify-center">
-                            <p class="text-sm sm:text-base text-slate-500" id="live-text">(tekan Mulai merekam lalu bicara)</p>
+                        <div class="w-full rounded-2xl bg-slate-50 border border-slate-200 px-4 pt-2.5 pb-3 text-left space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Transkripsi live</span>
+                                <span id="live-badge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-[10px] font-bold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 live-dot"></span>LIVE
+                                </span>
+                            </div>
+                            <p class="text-sm sm:text-base text-slate-500 text-center min-h-[24px]" id="live-text">(tekan Mulai merekam lalu bicara)</p>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+                            <span id="calib-chip" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-500 font-semibold">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>Kalibrasi mikrofon: menunggu ucapan pertama</span>
+                            </span>
                         </div>
                         <p class="text-xs text-rose-600 hidden" id="mic-error"></p>
                     </div>
@@ -271,12 +285,12 @@
 
                 <!-- Right: result -->
                 <div class="lg:col-span-5 space-y-5">
-                    <div class="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 space-y-4 min-h-[320px] flex flex-col" id="result-card">
+                    <div class="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 sm:p-7 space-y-5 min-h-[320px] flex flex-col" id="result-card">
                         <div class="flex items-center gap-2">
                             <div class="w-8 h-8 rounded-xl bg-mint-light text-mint-dark flex items-center justify-center"><i data-lucide="clipboard-check" class="w-4 h-4"></i></div>
                             <h3 class="font-display font-bold text-slate-900">Hasil Penilaian</h3>
                         </div>
-                        <div id="result-body" class="flex-1 space-y-4"></div>
+                        <div id="result-body" class="flex-1 space-y-5"></div>
                         <div class="flex gap-3 pt-1">
                             <button id="btn-retry" onclick="retry()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition-colors" disabled>
                                 <i data-lucide="rotate-ccw" class="w-4 h-4"></i><span>Coba lagi</span>
@@ -285,6 +299,7 @@
                                 <span>Berikut</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
                             </button>
                         </div>
+                        <p id="lat-line" class="hidden !mt-3 text-right text-[11px] text-slate-400 tabular-nums"></p>
                     </div>
 
                     <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-4 text-xs text-amber-800 flex items-start gap-2">
@@ -332,9 +347,8 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-mint"></span>
-                <span><strong>UMKMSpeak</strong> — AOL Speech Recognition</span>
+                <span><strong>UMKMSpeak</strong></span>
             </div>
-            <p>Penilaian: Vosk (offline) + DTW atas fitur MFCC, berjalan lokal</p>
         </div>
     </footer>
 
@@ -413,13 +427,16 @@
     let CFG = { sr: 16000, block: 4000 };
     const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
     const HKEY = "umkmspeak.history.v1";
+    const LKEY = "umkmspeak.latency.v1";
+    let latencyLog = loadLatency();  // [{t, target, mode, total, server, proc, queue, first}]
     let history = loadHistory();     // { target: [ {t, tier, score, pairs, heard} ] }
     let historyFilter = "all";
     let currentTab = "home";
 
     const practice = { queue: [], pos: 0, title: "" };
     const rec = { recording: false, busy: false, stream: null, ctx: null, proc: null, src: null, mute: null,
-                  block: null, fill: 0, acc: 0, cnt: 0, t: 0, next: 0, ratio: 3, chain: Promise.resolve(), levels: [] };
+                  block: null, fill: 0, acc: 0, cnt: 0, t: 0, next: 0, ratio: 3, levels: [], lastDraw: 0,
+                  gen: 0, seq: 0, liveSeq: -1, warmedUp: false };
 
     // ===================================================================
     // Helpers
@@ -434,6 +451,12 @@
 
     function loadHistory() {
         try { return JSON.parse(localStorage.getItem(HKEY)) || {}; } catch (e) { return {}; }
+    }
+    function loadLatency() {
+        try { return JSON.parse(localStorage.getItem(LKEY)) || []; } catch (e) { return []; }
+    }
+    function saveLatency() {
+        try { localStorage.setItem(LKEY, JSON.stringify(latencyLog.slice(-300))); } catch (e) {}
     }
     function saveHistory() {
         try { localStorage.setItem(HKEY, JSON.stringify(history)); } catch (e) {}
@@ -472,9 +495,6 @@
         while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
         return n;
     }
-    function levelName(m) {
-        return m >= 10 ? "Juragan Global" : m >= 6 ? "Seller Andal" : m >= 3 ? "Seller Ramah" : "Pemula";
-    }
     function timeAgo(t) {
         const diff = (Date.now() - t) / 1000, d = new Date(t);
         if (diff < 60) return "Baru saja";
@@ -485,9 +505,9 @@
         if (dayKey(t) === dayKey(y)) return `Kemarin, ${hm}`;
         return `${Math.max(2, Math.round(diff / 86400))} hari lalu`;
     }
-    function pairsHTML(pairs, size = "text-sm") {
+    function pairsHTML(pairs, size = "text-sm", pad = "px-2 py-0.5 rounded-lg") {
         if (!pairs || !pairs.length) return "";
-        return pairs.map(([w, ok]) => `<span class="${size} font-semibold px-2 py-0.5 rounded-lg ${ok
+        return pairs.map(([w, ok]) => `<span class="${size} font-semibold ${pad} ${ok
             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
             : "bg-rose-50 text-rose-700 border border-rose-200 line-through decoration-rose-300"}">${esc(w)}</span>`).join(" ");
     }
@@ -527,7 +547,6 @@
         const c = counts();
         const s = streak();
         $("streak-text").textContent = `${s} Hari`;
-        $("level-text").textContent = `Level: ${levelName(c.mastered)}`;
         document.querySelectorAll(".review-badge").forEach(b => {
             b.textContent = c.review;
             b.classList.toggle("hidden", c.review === 0);
@@ -831,6 +850,7 @@
     }
 
     function resultPlaceholder() {
+        $("lat-line").classList.add("hidden");
         $("result-body").innerHTML = `
             <div class="h-full flex flex-col items-center justify-center text-center py-8 space-y-2 text-slate-400">
                 <i data-lucide="audio-lines" class="w-10 h-10"></i>
@@ -864,10 +884,12 @@
             b.innerHTML = `<i data-lucide="square" class="w-9 h-9 fill-white"></i>`;
             label.textContent = "Berhenti";
         } else if (state === "busy") {
-            b.classList.add("bg-slate-400");
+            b.classList.add("bg-mint");
             b.disabled = true;
-            b.innerHTML = `<i data-lucide="loader-2" class="w-10 h-10 animate-spin"></i>`;
+            b.innerHTML = `<div class="spinner"></div>`;
             label.textContent = "Menilai ucapan...";
+            $("btn-speak").disabled = true;
+            return;
         } else {
             b.classList.add("btn-pulse-mint", "bg-mint", "hover:bg-mint-dark");
             b.innerHTML = `<i data-lucide="mic" class="w-10 h-10 sm:w-12 sm:h-12"></i>`;
@@ -878,7 +900,9 @@
     }
 
     function drawLevels(reset = false) {
-        const N = 32;
+        const N = 32, now = performance.now();
+        if (!reset && rec.recording && now - rec.lastDraw < 60) return;
+        rec.lastDraw = now;
         if (reset) rec.levels = [];
         const lv = rec.levels.slice(-N);
         while (lv.length < N) lv.unshift(0);
@@ -901,11 +925,29 @@
         return j;
     }
 
+    // Potongan dikirim langsung tanpa menunggu respons sebelumnya; server menyusun urutannya lewat seq.
     function sendChunk(int16) {
-        rec.chain = rec.chain
-            .then(() => api("/api/chunk", int16.buffer))
-            .then(d => { if (d.live !== null && rec.recording) setLive(d.live); })
+        const seq = rec.seq++, gen = rec.gen;
+        api(`/api/chunk?gen=${gen}&seq=${seq}`, int16.buffer)
+            .then(d => {
+                if (d.live !== null && rec.recording && gen === rec.gen && seq > rec.liveSeq) {
+                    rec.liveSeq = seq;
+                    setLive(d.live);
+                }
+            })
             .catch(() => {});
+    }
+
+    function setLiveBadge(on) {
+        const b = $("live-badge");
+        b.classList.toggle("hidden", !on);
+        b.classList.toggle("inline-flex", on);
+    }
+
+    function micError(msg) {
+        const el = $("mic-error");
+        el.textContent = msg;
+        el.classList.remove("hidden");
     }
 
     async function startRecord() {
@@ -918,26 +960,26 @@
             });
         } catch (e) {
             rec.busy = false;
-            const el = $("mic-error");
-            el.textContent = "Mikrofon tidak bisa diakses. Izinkan akses mikrofon di browser lalu coba lagi.";
-            el.classList.remove("hidden");
+            micError("Mikrofon tidak bisa diakses. Izinkan akses mikrofon di browser lalu coba lagi.");
             return;
         }
+        rec.gen++;
+        rec.seq = 0;
+        rec.liveSeq = -1;
         try {
-            await api("/api/start");
+            await api(`/api/start?gen=${rec.gen}`);
         } catch (e) {
             rec.busy = false;
             rec.stream.getTracks().forEach(t => t.stop());
-            const el = $("mic-error");
-            el.textContent = "Server tidak merespons. Pastikan web_app.py masih berjalan.";
-            el.classList.remove("hidden");
+            rec.stream = null;
+            micError("Server tidak merespons. Pastikan web_app.py masih berjalan.");
             return;
         }
 
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         rec.ctx = ctx;
         rec.src = ctx.createMediaStreamSource(rec.stream);
-        rec.proc = ctx.createScriptProcessor(4096, 1, 1);
+        rec.proc = ctx.createScriptProcessor(1024, 1, 1);      // buffer kecil: audio yang tertahan saat Berhenti < 25 ms
         rec.mute = ctx.createGain();
         rec.mute.gain.value = 0;
         rec.src.connect(rec.proc); rec.proc.connect(rec.mute); rec.mute.connect(ctx.destination);
@@ -946,7 +988,6 @@
         rec.ratio = ctx.sampleRate / CFG.sr;
         rec.block = new Int16Array(CFG.block); rec.fill = 0;
         rec.acc = 0; rec.cnt = 0; rec.t = 0; rec.next = rec.ratio;
-        rec.chain = Promise.resolve();
         rec.levels = [];
 
         rec.proc.onaudioprocess = e => {
@@ -972,6 +1013,7 @@
         rec.busy = false;
         resultPlaceholder();
         setLive("Mendengarkan...");
+        setLiveBadge(true);
         setRecButton("recording");
         $("btn-retry").disabled = true;
         $("btn-next").disabled = true;
@@ -985,20 +1027,24 @@
         rec.proc = rec.src = rec.stream = rec.ctx = null;
     }
 
+    // Urutan saat Berhenti: 1) hentikan audio baru + kirim potongan terakhir di badan permintaan stop,
+    // 2) langsung panggil stop (tidak menunggu permintaan chunk yang masih berjalan; server menjaga urutan),
+    // 3) setelah hasil tampil, baru tutup mikrofon.
     async function stopRecord() {
+        const t0 = performance.now();
         rec.recording = false;
         rec.busy = true;
-        teardownAudio();
-        if (rec.fill > 0) sendChunk(rec.block.slice(0, rec.fill));
+        const tail = rec.block.slice(0, rec.fill);
         rec.fill = 0;
-        setRecButton("busy");
-        drawLevels();
         const idx = practice.queue[practice.pos];
+        const req = api(`/api/stop?gen=${rec.gen}&seq=${rec.seq++}&idx=${idx}`, tail.buffer);
+        setRecButton("busy");
+        setLiveBadge(false);
         let res;
         try {
-            await rec.chain;
-            res = await api(`/api/stop?idx=${idx}`);
+            res = await req;
         } catch (e) {
+            teardownAudio();
             rec.busy = false;
             setRecButton("idle");
             $("btn-retry").disabled = false;
@@ -1006,15 +1052,18 @@
             return;
         }
         rec.busy = false;
-        showResult(res, LESSONS[idx].target);
+        showResult(res, LESSONS[idx].target, t0, idx);
+        setTimeout(() => { teardownAudio(); drawLevels(); }, 0);
     }
 
     function cancelRecord() {
         if (!rec.recording) return;
         rec.recording = false;
+        rec.gen++;
         teardownAudio();
         rec.fill = 0;
         api("/api/cancel").catch(() => {});
+        setLiveBadge(false);
         drawLevels(true);
         setRecButton("idle");
     }
@@ -1026,48 +1075,58 @@
         red:    { box: "bg-rose-50 border-rose-200 text-rose-800", icon: "rotate-ccw", iconBox: "bg-rose-500" },
     };
 
-    function showResult(r, target) {
+    function showResult(r, target, t0, idx) {
         setLive(r.live, r.tier === "senyap");
         const v = VERDICT_UI[r.color] || VERDICT_UI.red;
         let html = `
-            <div class="p-4 rounded-2xl border ${v.box} flex items-start gap-3 fade-up">
-                <div class="w-9 h-9 rounded-xl ${v.iconBox} text-white flex items-center justify-center shrink-0"><i data-lucide="${v.icon}" class="w-5 h-5"></i></div>
+            <div class="p-5 rounded-2xl border ${v.box} flex items-center gap-4 fade-up">
+                <div class="w-12 h-12 rounded-2xl ${v.iconBox} text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="${v.icon}" class="w-6 h-6"></i></div>
                 <div>
-                    <p class="font-display font-bold text-base leading-snug">${esc(r.verdict)}</p>
-                    ${r.score !== null && r.tier !== "berisik" ? `<p class="text-xs mt-0.5 opacity-80">Skor kata ${Math.round(r.score * 100)}%</p>` : ""}
+                    <p class="font-display font-extrabold text-lg sm:text-xl leading-snug">${esc(r.verdict)}</p>
+                    ${r.score !== null && r.tier !== "berisik" ? `<p class="text-sm font-medium mt-0.5 opacity-80">Skor kata ${Math.round(r.score * 100)}%</p>` : ""}
                 </div>
             </div>`;
         if (r.pairs.length) {
             html += `
-                <div class="space-y-2 fade-up">
-                    <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Transkripsi (merah = kata tidak terdengar benar)</p>
-                    <div class="flex flex-wrap gap-1.5">${pairsHTML(r.pairs, "text-sm sm:text-base")}</div>
+                <div class="space-y-3 fade-up">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Transkripsi (merah = kata tidak terdengar benar)</p>
+                    <div class="flex flex-wrap gap-2">${pairsHTML(r.pairs, "text-base sm:text-lg", "px-3 py-1 rounded-xl")}</div>
                 </div>`;
         }
         if (r.score !== null) {
-            const gap = r.gap === null ? "-" : `${Math.round(r.gap)} dB`;
             html += `
-                <div class="grid grid-cols-3 gap-2 fade-up">
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span class="block text-[10px] font-semibold text-slate-400 uppercase">Kalimat terdeteksi</span>
-                        <span class="block text-xs font-bold text-slate-800 mt-0.5 break-words">${esc(r.recognized)}</span>
+                <div class="grid grid-cols-2 gap-3 fade-up">
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Kalimat terdeteksi</span>
+                        <span class="block text-base sm:text-lg font-bold text-slate-800 mt-2 break-words leading-snug">${esc(r.recognized)}</span>
                     </div>
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span class="block text-[10px] font-semibold text-slate-400 uppercase">Skor kata</span>
-                        <span class="block font-display text-lg font-extrabold text-slate-800">${Math.round(r.score * 100)}%</span>
-                    </div>
-                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span class="block text-[10px] font-semibold text-slate-400 uppercase">Ucapan di atas noise</span>
-                        <span class="block font-display text-lg font-extrabold text-slate-800">${gap}</span>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Skor kata</span>
+                        <span class="block font-display text-3xl sm:text-4xl font-extrabold text-slate-800 mt-1.5">${Math.round(r.score * 100)}%</span>
                     </div>
                 </div>`;
         }
-        html += `<p class="text-[11px] text-slate-400">Waktu pemrosesan setelah berhenti: ${r.latency_ms} ms</p>`;
         $("result-body").innerHTML = html;
 
         setRecButton("idle");
         $("btn-retry").disabled = false;
         $("btn-next").disabled = !r.can_next;
+        updateCalibChip(r);
+
+        // Latensi yang dirasakan: dari klik Berhenti (t0) sampai frame berikut setelah hasil dirender.
+        if (r.mode) {
+            requestAnimationFrame(() => {
+                const total = performance.now() - t0;
+                const entry = { t: Date.now(), target, mode: r.mode, total, server: r.latency_ms, proc: r.proc_ms || 0,
+                                queue: r.queue_ms || 0, first: !rec.warmedUp };
+                rec.warmedUp = true;
+                latencyLog.push(entry);
+                saveLatency();
+                fillLatencyPanel(entry);
+                fetch(`/api/latency?sid=${SID}`, { method: "POST",
+                    body: JSON.stringify({ idx, mode: r.mode, total, server: r.latency_ms, proc: r.proc_ms || 0 }) }).catch(() => {});
+            });
+        }
 
         // simpan riwayat (hanya rekaman yang benar-benar dinilai)
         if (["bagus", "hampir", "ulang"].includes(r.tier)) {
@@ -1083,6 +1142,25 @@
         }
         icons();
     }
+
+    function fillLatencyPanel(e) {
+        const el = $("lat-line");
+        el.textContent = `Latency : ${Math.round(e.total)}ms`;
+        el.classList.remove("hidden");
+    }
+    function updateCalibChip(r) {
+        if (r.calib_n === undefined) return;
+        const chip = $("calib-chip"), done = r.calib_n >= r.calib_max;
+        chip.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold ${done
+            ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-mint-light border-mint-border text-mint-dark"}`;
+        chip.innerHTML = `<i data-lucide="${done ? "badge-check" : "sliders-horizontal"}" class="w-3.5 h-3.5"></i>
+            <span>${done ? "Mikrofon terkalibrasi" : `Kalibrasi mikrofon ${r.calib_n}/${r.calib_max}`}</span>
+            <span class="flex gap-0.5">${Array.from({ length: r.calib_max }, (_, i) =>
+                `<span class="w-1.5 h-1.5 rounded-full ${i < r.calib_n ? (done ? "bg-emerald-500" : "bg-mint") : "bg-slate-300"}"></span>`).join("")}</span>`;
+        icons();
+    }
+
+
 
     function retry() { if (!rec.busy && !rec.recording) resetAttempt(); }
 

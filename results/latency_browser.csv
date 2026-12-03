@@ -1,0 +1,5 @@
+waktu,kalimat,mode,browser_ms,server_ms,proses
+2026-12-03 22:54:02,Please pay with cash,stream,42.0,21,20
+2026-12-03 22:56:08,Please pay with cash,stream,50.2,38,37
+2026-12-03 22:56:13,Please pay with card,stream,57.6,40,39
+2026-12-03 22:56:18,Please pay with card,stream,37.9,24,20

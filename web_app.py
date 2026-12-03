@@ -1,5 +1,6 @@
 #Jalankan:  python web_app.py   lalu buka http://127.0.0.1:5000
 
+import csv
 import json
 import os
 import pickle
@@ -35,6 +36,21 @@ class Session:
         self.ss = None
         self.active = False
         self.lock = threading.Lock()
+        self.cond = threading.Condition(self.lock)
+        self.gen = 0          # nomor rekaman; potongan dari rekaman lama diabaikan
+        self.next_seq = 0     # potongan berikut yang ditunggu (urutan dijaga di server)
+        self.pending = {}     # potongan yang datang lebih cepat dari urutannya
+        self.live = None
+
+
+def _feed_in_order(s):
+    """Masukkan potongan sesuai urutan seq (pemanggil memegang s.lock)."""
+    while s.next_seq in s.pending:
+        data = s.pending.pop(s.next_seq)
+        s.next_seq += 1
+        if data:
+            s.live = s.ss.feed(data)
+    s.cond.notify_all()
 
 
 def get_session(sid):
@@ -43,25 +59,61 @@ def get_session(sid):
             SESSIONS[sid] = Session()
         return SESSIONS[sid]
 
-def start_record(s):
+def start_record(s, gen):
     with s.lock:
         if s.ss is None:
             s.ss = S.StreamSession(VOSK, TEMPLATES)
         s.ss.begin()
         s.active = True
+        s.gen, s.next_seq, s.pending, s.live = gen, 0, {}, None
 
-def feed_chunk(s, data):
+def feed_chunk(s, gen, seq, data):
     with s.lock:
-        if not s.active:
+        if not s.active or gen != s.gen:
             return None
-        live = s.ss.feed(data)                   
-        return live or "Mendengarkan..."
+        s.pending[seq] = data
+        _feed_in_order(s)
+        return (s.live or "Mendengarkan...") if s.next_seq > seq else None
 
-def stop_record(s, target):
-    t0 = time.time()
+def log_latency(kalimat, mode, ms, proc):
+    """Sama dengan App.log_latency (mikrofon & antrean = 0 di web)."""
+    try:
+        os.makedirs("results", exist_ok=True)
+        path = os.path.join("results", "latency_log.csv")
+        new = not os.path.exists(path)
+        with open(path, "a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(["waktu", "kalimat", "mode", "ms", "mikrofon", "antrean", "proses"])
+            w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), kalimat, mode, f"{ms:.0f}", "0", "0", f"{proc:.0f}"])
+    except Exception:
+        pass
+
+def log_browser_latency(kalimat, mode, total, server, proc):
+    """Latensi yang dirasakan pengguna (klik Berhenti -> hasil tampil), diukur di browser."""
+    try:
+        os.makedirs("results", exist_ok=True)
+        path = os.path.join("results", "latency_browser.csv")
+        new = not os.path.exists(path)
+        with open(path, "a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(["waktu", "kalimat", "mode", "browser_ms", "server_ms", "proses"])
+            w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), kalimat, mode, f"{total:.1f}", f"{server:.0f}", f"{proc:.0f}"])
+    except Exception:
+        pass
+
+def stop_record(s, target, gen, last_seq, tail):
+    t0 = time.perf_counter()                              # perf_counter: time.time() di Windows beresolusi ~16 ms
     with s.lock:
+        if s.active and gen == s.gen:
+            # potongan terakhir ikut di badan permintaan stop; tunggu potongan yang masih di jalan
+            s.pending[last_seq] = tail
+            _feed_in_order(s)
+            s.cond.wait_for(lambda: s.next_seq > last_seq, timeout=1.0)
         s.active = False
         n = s.ss.n_samples if s.ss is not None else 0
+    queue_ms = (time.perf_counter() - t0) * 1000
 
     out = dict(tier="senyap", live="", heard="", pairs=[], verdict="", color="", detail="",
                 score=None, label=None, recognized="", gap=None, can_next=False)
@@ -69,10 +121,13 @@ def stop_record(s, target):
     if n < MIN_SECONDS * SR:
         out.update(live="Tidak ada suara terdengar", verdict="Tidak terdengar, coba lagi", color="red")
     else:
+        tp = time.perf_counter()
         with ANALYZE_LOCK:                                # jalur offline (ucapan pertama) memakai recognizer bersama
             a = s.ss.finish()
         out["mode"] = a["mode"]
         tier, score, pairs = P.judge(target, a["free"], a["label"], a["gap"])
+        proc = (time.perf_counter() - tp) * 1000
+        out["proc_ms"] = round(proc, 1)
         out["tier"] = tier
         out["heard"] = a["free"]
         out["live"] = f"Terdengar: \"{a['free']}\"" if a["free"] else "Tidak ada kata terdengar"
@@ -95,10 +150,17 @@ def stop_record(s, target):
                     gap=float(a["gap"]) if a["gap"] == a["gap"] else None,
                     detail=f"Kalimat terdeteksi: {dikenali}   |   skor kata: {score:.0%}   |   ucapan di atas noise: {gap}")
 
-    out["latency_ms"] = round((time.time() - t0) * 1000)
+    out["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+    out["queue_ms"] = round(queue_ms, 1)
+    if s.ss is not None:
+        out["calib_n"], out["calib_max"] = len(s.ss.calib.peaks), S.CALIB_N
+    if "mode" in out:
+        log_latency(target, out["mode"], out["latency_ms"], proc)
     return out
 
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"                         # keep-alive: tiap respons wajib Content-Length
+
     def log_message(self, *args):
         pass
 
@@ -137,22 +199,34 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         q = parse_qs(url.query)
         sid = (q.get("sid") or [""])[0]
+        gen = int((q.get("gen") or ["0"])[0])
+        seq = int((q.get("seq") or ["0"])[0])
         data = self._body()
         try:
             if url.path == "/api/start":
-                start_record(get_session(sid))
+                start_record(get_session(sid), gen)
                 self._json({"ok": True})
             elif url.path == "/api/chunk":
                 if len(data) % 2:
                     data = data[:-1]
-                self._json({"live": feed_chunk(get_session(sid), data) if data else None})
+                self._json({"live": feed_chunk(get_session(sid), gen, seq, data), "seq": seq})
             elif url.path == "/api/stop":
                 idx = int((q.get("idx") or ["0"])[0])
-                self._json(stop_record(get_session(sid), TARGETS[idx]))
+                if len(data) % 2:
+                    data = data[:-1]
+                self._json(stop_record(get_session(sid), TARGETS[idx], gen, seq, data))
+            elif url.path == "/api/latency":
+                d = json.loads(data or b"{}")
+                idx = int(d.get("idx", 0))
+                log_browser_latency(TARGETS[idx], d.get("mode", "-"), float(d.get("total", 0)),
+                                    float(d.get("server", 0)), float(d.get("proc", 0)))
+                self._json({"ok": True})
             elif url.path == "/api/cancel":
                 s = get_session(sid)
                 with s.lock:
                     s.active = False
+                    s.pending = {}
+                    s.cond.notify_all()
                     if s.ss is not None:
                         s.ss.cancel()
                 self._json({"ok": True})
@@ -167,8 +241,33 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": str(e)}, 500)
 
 
+def no_power_throttling():
+    """Windows (CPU hybrid P/E-core): proses konsol di latar belakang sering di-throttle / dipindah ke E-core,
+    sehingga proses penilaian bisa 3x lebih lambat. Matikan throttling hanya untuk proses ini."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PowerThrottlingState(ctypes.Structure):
+            _fields_ = [("Version", wintypes.ULONG), ("ControlMask", wintypes.ULONG), ("StateMask", wintypes.ULONG)]
+
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        h = k32.GetCurrentProcess()
+        st = PowerThrottlingState(1, 0x1, 0)          # EXECUTION_SPEED dikendalikan, state 0 = tidak di-throttle
+        k32.SetProcessInformation(h, 4, ctypes.byref(st), ctypes.sizeof(st))   # 4 = ProcessPowerThrottling
+        k32.SetPriorityClass(h, 0x8000)               # ABOVE_NORMAL_PRIORITY_CLASS
+    except Exception:
+        pass
+
+
 def main():
     global VOSK, TEMPLATES
+    no_power_throttling()
     missing = []
     if not os.path.isdir(MODEL_DIR):
         missing.append(f"Folder '{MODEL_DIR}' (model Vosk)")

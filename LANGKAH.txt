@@ -4,16 +4,20 @@ Jalankan dari dalam folder aol_v2.
  
 1. Pasang paket (sekali saja):
    pip install numpy vosk sounddevice soundfile pyttsx3
-   pip install numba          (opsional, mempercepat DTW)
+   pip install numba          (WAJIB untuk latensi < 100 ms; tanpa numba proses DTW ~800 ms)
  
 2. Jalankan aplikasi:
    python app.py              (versi desktop / Tkinter)
    python web_app.py          (versi web, browser terbuka otomatis di http://127.0.0.1:5000)
                               Logika & model sama persis dengan app.py, tanpa paket tambahan.
                               Izinkan akses mikrofon saat browser meminta.
+                              Latensi tiap percobaan tampil di halaman Latihan & tab Performa,
+                              dan dicatat di results/latency_log.csv (server) dan
+                              results/latency_browser.csv (dirasakan di browser).
+                              Ringkasan server: python ukur_latensi.py --log
 
 File yang dibutuhkan aplikasi:
-   app.py, penilai.py, mfcc.py, dtw_knn.py, scorer.py,
+   app.py, penilai.py, streaming.py, mfcc.py, dtw_knn.py, scorer.py,
    web_app.py + web/index.html (khusus versi web),
    folder model/, models/scorer_clean+noise.pkl
  
