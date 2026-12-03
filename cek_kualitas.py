@@ -1,11 +1,3 @@
-"""Cek kualitas klip noise (hanya baca; tidak mengubah apa pun).
- lantai  = level frame paling sunyi (persentil-10, setelah 0,6 dtk pertama), dB
- gap     = selisih frame paling keras (persentil-95) terhadap lantai, dB  (makin besar = ucapan makin jelas di atas noise)
- senyap  = % frame < -85 dB setelah 0,6 dtk pertama (senyap digital -> tanda gate / peredam noise aktif)
- clip    = % sampel >= 0,99 (pecah)
-Tanda:  GATE (senyap>5%)  TENGGELAM (gap<6 dB)  PECAH (clip>0,1%)  PELAN (puncak<0,02)
-Pakai:  python cek_kualitas.py --speaker felicia --cond noise [--max-rep 4]
-"""
 import argparse, csv, numpy as np
 from mfcc import read_wav
 ap = argparse.ArgumentParser()

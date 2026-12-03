@@ -1,17 +1,10 @@
-"""Leave-one-speaker-out (LOSO) dengan DTW + medoid, plus analisis S/D/I per kalimat.
-Setiap speaker menjadi data uji sekali; model dilatih dari speaker lain.
-Jalankan dari folder yang berisi dataset/, mfcc.py, dan dtw_knn.py:
-    python loso.py --train clean,noise --test noise
-    python loso.py --train clean --test noise
-Hasil per klip disimpan ke folder results/.
-"""
 import argparse, csv, os, time, collections
 import numpy as np
 from mfcc import features
 from dtw_knn import dtw_distance
 
 OTHER = "__OTHER__"
-STEP = 2  # ambil setiap frame kedua untuk mempercepat DTW
+STEP = 2  
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--train", default="clean,noise", help="kondisi latih, contoh: clean,noise")
@@ -42,7 +35,6 @@ print(f"fitur dihitung untuk {len(cache)} klip dalam {time.time()-t0:.1f} s\n")
 
 
 def pick_templates(files, k):
-    """Pilih k klip yang beragam: mulai dari medoid, lalu tambah klip yang paling jauh dari yang sudah dipilih."""
     if len(files) <= k:
         return list(files)
     dist = {(a, b): dtw_distance(cache[a], cache[b]) for a in files for b in files if a != b}
@@ -74,7 +66,6 @@ def classify(feat, templates):
 
 
 def align_counts(ref, hyp):
-    """Jumlah substitusi (S), penghapusan (D), dan penyisipan (I) kata, dengan backtrace."""
     r = ref.lower().replace("?", "").split()
     h = hyp.lower().replace("?", "").split()
     n, m = len(r), len(h)

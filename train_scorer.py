@@ -1,9 +1,3 @@
-"""Latih scorer dari dataset/ (semua speaker, kondisi yang dipilih).
-Jalankan dari folder yang berisi dataset/, mfcc.py, dtw_knn.py, dan scorer.py:
-    python train_scorer.py --conds clean --k 3
-    python train_scorer.py --conds clean,noise --k 3
-Hasil disimpan ke models/scorer_<kondisi>.pkl
-"""
 import argparse, csv, os, pickle, time, collections
 import numpy as np
 from mfcc import features
@@ -32,7 +26,6 @@ print(f"{len(rows)} klip, fitur dihitung dalam {time.time()-t0:.1f} s")
 
 
 def pick_templates(files, k):
-    """k klip yang beragam: mulai dari medoid, lalu tambah klip paling jauh dari yang sudah dipilih."""
     if len(files) <= k:
         return list(files)
     dist = {(a, b): dtw_distance(cache[a], cache[b]) for a in files for b in files if a != b}

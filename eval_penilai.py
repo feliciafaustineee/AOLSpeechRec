@@ -1,12 +1,3 @@
-"""Evaluasi aturan lulus (LOSO, seperti fusi_vosk_dtw.py):  python eval_penilai.py [--k 20]
-
-Template DTW dari speaker LAIN saja; Vosk tidak dilatih ulang, jadi tidak ada kebocoran speaker.
- A. Ucapan benar dinilai terhadap kalimatnya sendiri  -> seharusnya lulus ("salah-tolak" bila tidak).
- B. Ucapan dinilai terhadap kalimat LAIN sebagai target, dan klip 'other' terhadap 10 target
-    -> seharusnya TIDAK lulus ("salah-terima" bila lulus).
-B menguji salah-terima level KALIMAT. Salah ucap halus (kata yang sama diucapkan keliru) belum ada datanya.
-Membandingkan aturan LAMA di app.py (skor>=0,8 ATAU fusi benar) dengan aturan BARU (penilai.judge).
-"""
 import argparse, csv, collections, time
 import numpy as np
 from vosk import Model, SetLogLevel

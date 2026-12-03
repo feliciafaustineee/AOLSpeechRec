@@ -5,6 +5,7 @@ import queue
 import re
 import sys
 import time
+import csv
 import tkinter as tk
 import threading
 import pyttsx3
@@ -12,17 +13,18 @@ from tkinter import messagebox
 
 import numpy as np
 import sounddevice as sd
-from vosk import Model, KaldiRecognizer
+from vosk import Model
 
-import penilai as P         
+import penilai as P   
+import streaming as S      
 from scorer import OTHER
 
 MODEL_DIR = "model"
-SCORER_PATH = os.path.join("models", "scorer_clean+noise.pkl")   # python train_scorer.py --conds clean,noise --k 20
+SCORER_PATH = os.path.join("models", "scorer_clean+noise.pkl")   
 SR = 16000
-BLOCK = 4000          # 0.25 detik per blok audio
-MIN_SECONDS = 0.3     # rekaman lebih pendek dari ini dianggap tidak terdengar
-ALLOW_NEXT_ON_HAMPIR = True   # "Hampir benar" tetap boleh lanjut (False = harus "Bagus!" dulu)
+BLOCK = 1600          
+MIN_SECONDS = 0.3     
+ALLOW_NEXT_ON_HAMPIR = True  
 
 LESSONS = [
     ("Please pay with cash", "Tolong bayar dengan uang tunai"),
@@ -67,10 +69,10 @@ class App:
         self.idx = 0
         self.recording = False
         self.stream = None
-        self.rec = None
+        S.warmup(self.vosk, self.templates)                  
+        self.ss = S.StreamSession(self.vosk, self.templates)
         self.audio_q = queue.Queue()
-        self.chunks = []
-        self.final_text = ""
+       
 
         self.lbl_progress = tk.Label(root, text="", font=("Arial", 10), fg="grey")
         self.lbl_progress.pack(pady=(12, 0))
@@ -129,8 +131,6 @@ class App:
         self.reset_attempt()
 
     def reset_attempt(self):
-        self.final_text = ""
-        self.chunks = []
         self.lbl_live.config(text="(tekan Mulai merekam lalu bicara)")
         self.set_result_text([])
         self.lbl_verdict.config(text="")
@@ -160,15 +160,14 @@ class App:
         self.audio_q.put(bytes(indata))
 
     def start_record(self):
-        self.final_text = ""
-        self.chunks = []
         self.set_result_text([])
         self.lbl_verdict.config(text="")
         self.lbl_detail.config(text="")
         self.lbl_latency.config(text="")
         self.lbl_live.config(text="Mendengarkan...")
-        self.rec = KaldiRecognizer(self.vosk, SR)
-        self.rec.SetWords(True)
+        while not self.audio_q.empty():
+            self.audio_q.get_nowait()
+        self.ss.begin()
         self.stream = sd.RawInputStream(samplerate=SR, blocksize=BLOCK, dtype="int16",
                                         channels=1, callback=self.audio_callback)
         self.stream.start()
@@ -181,15 +180,8 @@ class App:
     def drain_queue(self):
         while not self.audio_q.empty():
             data = self.audio_q.get_nowait()
-            self.chunks.append(np.frombuffer(data, dtype=np.int16))
-            if self.rec.AcceptWaveform(data):
-                text = json.loads(self.rec.Result()).get("text", "")
-                if text:
-                    self.final_text = (self.final_text + " " + text).strip()
-            else:
-                partial = json.loads(self.rec.PartialResult()).get("partial", "")
-                shown = (self.final_text + " " + partial).strip()
-                self.lbl_live.config(text=shown or "Mendengarkan...")
+            live = self.ss.feed(data)   
+            self.lbl_live.config(text=live or "Mendengarkan...")
 
     def poll(self):
         if not self.recording:
@@ -200,30 +192,37 @@ class App:
     def stop_record(self):
         self.recording = False
         t0 = time.time()
-        self.stream.stop()
-        self.stream.close()
-        self.stream = None
+        stream, self.stream = self.stream, None
+        threading.Thread(target=self._close_stream, args=(stream,), daemon=True).start()
+        t1 = time.time()
         self.drain_queue()
-        last = json.loads(self.rec.FinalResult()).get("text", "")
-        if last:
-            self.final_text = (self.final_text + " " + last).strip()
-        self.show_result(t0)
+        t2 = time.time()
+        self.show_result(t0, t1, t2)
 
-    def show_result(self, t0):
+    def _close_stream(self, stream):
+        try:
+            stream.stop()
+            stream.close()
+        except Exception:
+            pass
+
+    def show_result(self, t0, t1=None, t2=None):
         self.btn_speak.config(state="normal")
         target, _ = self.current()
-        audio = np.concatenate(self.chunks).astype(np.float64) / 32768.0 if self.chunks else np.zeros(0)
+        mode = "-"
+        proc = 0.0
 
-        if len(audio) < MIN_SECONDS * SR:
+        if self.ss.n_samples < MIN_SECONDS * SR:
             self.lbl_live.config(text="Tidak ada suara terdengar")
             self.set_result_text([])
             self.lbl_verdict.config(text="Tidak terdengar, coba lagi", fg="#c62828")
             self.lbl_detail.config(text="")
         else:
-            
-            a = P.analyze(self.vosk, audio, self.templates)
+            tp = time.time()
+            a = self.ss.finish()
+            mode = a["mode"]
             tier, score, pairs = P.judge(target, a["free"], a["label"], a["gap"])
-            # transkripsi yang ditampilkan = transkripsi BEBAS (norm, tanpa grammar); kata merah = tidak terdengar benar
+            proc = (time.time() - tp) * 1000
             self.lbl_live.config(text=f"Terdengar: \"{a['free']}\"" if a["free"] else "Tidak ada kata terdengar")
             self.set_result_text(pairs)
             if tier == "berisik":
@@ -245,7 +244,27 @@ class App:
 
         self.btn_retry.config(state="normal")
         self.btn_rec.config(text="Mulai merekam")
-        self.lbl_latency.config(text=f"Waktu pemrosesan setelah berhenti: {(time.time() - t0) * 1000:.0f} ms")
+        ms = (time.time() - t0) * 1000
+        mic = (t1 - t0) * 1000 if t1 else 0.0
+        que = (t2 - t1) * 1000 if t2 and t1 else 0.0
+        self.lbl_latency.config(text=f"Setelah berhenti: {ms:.0f} ms total = mikrofon {mic:.0f} + antrean {que:.0f} "
+                                     f"+ proses {proc:.0f} + tampilan {ms - mic - que - proc:.0f}  (mode: {mode})")
+        self.log_latency(mode, ms, mic, que, proc)
+
+    def log_latency(self, mode, ms, mic=0.0, que=0.0, proc=0.0):
+            if mode == "-":
+                return
+            try:
+                os.makedirs("results", exist_ok=True)
+                path = os.path.join("results", "latency_log.csv")
+                new = not os.path.exists(path)
+                with open(path, "a", newline="", encoding="utf-8") as f:
+                    w = csv.writer(f)
+                    if new:
+                        w.writerow(["waktu", "kalimat", "mode", "ms", "mikrofon", "antrean", "proses"])
+                    w.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), self.current()[0], mode, f"{ms:.0f}", f"{mic:.0f}", f"{que:.0f}", f"{proc:.0f}"])
+            except Exception:
+                pass
 
     def retry(self):
         self.reset_attempt()

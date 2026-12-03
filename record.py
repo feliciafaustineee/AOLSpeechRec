@@ -3,7 +3,7 @@ import sounddevice as sd
 import soundfile as sf
 
 SR = 16000
-WINDOW = 4.5        # total durasi rekam (detik), mulai saat Enter ditekan
+WINDOW = 4.5       
 HEADER = ["file", "speaker", "phrase_id", "label", "condition", "rep", "status"]
 
 PHRASES = [
@@ -30,7 +30,6 @@ args = parser.parse_args()
 os.makedirs("dataset/wav", exist_ok=True)
 csv_path = "dataset/metadata.csv"
 
-# baca CSV yang sudah ada (kunci = nama file)
 rows = {}
 if os.path.exists(csv_path):
     with open(csv_path, encoding="utf-8") as f:
@@ -44,9 +43,9 @@ def save():
         w.writerows(rows.values())
 
 if args.condition == "other":
-    items = [(90 + i, t) for i, t in enumerate(OTHER, start=1)]   # 91..95
+    items = [(90 + i, t) for i, t in enumerate(OTHER, start=1)]  
 else:
-    items = list(enumerate(PHRASES, start=1))                     # 1..10
+    items = list(enumerate(PHRASES, start=1))                
 
 if args.redo:
     text_map = dict(items)

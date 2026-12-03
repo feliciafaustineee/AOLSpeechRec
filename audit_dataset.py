@@ -1,8 +1,3 @@
-"""Audit dataset (hanya baca; tidak mengubah apa pun).
-Cek: jumlah baris CSV vs file WAV, nama ganda, format (16 kHz mono 16-bit), durasi, WAV tanpa baris / baris tanpa WAV,
-kecocokan nama file dengan kolom speaker/condition/rep, dan jumlah per speaker x kondisi.
-Pakai:  python audit_dataset.py
-"""
 import csv, os, wave, collections, re
 ROOT = "dataset"
 rows = list(csv.DictReader(open(f"{ROOT}/metadata.csv", encoding="utf-8")))

@@ -1,15 +1,3 @@
-"""Ukur WER transkripsi Vosk pada klip dataset (lokal, tanpa API eksternal).
-
-Jalankan dari folder aol_v2:
-    python wer_vosk.py                      # clean + noise (+ other tidak dipakai)
-    python wer_vosk.py --conds clean,noise --model model
-Hasil per klip: results/wer_vosk_per_klip.csv ; ringkasan dicetak ke layar.
-
-WER per klip memakai wer() dari dtw_knn.py. WER agregat per grup = (jumlah kesalahan kata) / (jumlah kata referensi),
-sehingga klip berkalimat panjang berbobot lebih besar (sama dengan cara loso.py menghitung WER keseluruhan).
-Teks referensi = kolom 'label' di metadata.csv. Latency = waktu dari mulai memberi audio ke Vosk
-sampai FinalResult (ms); RTF = latency / durasi klip.
-"""
 import argparse, csv, json, os, time, wave, collections
 import numpy as np
 from vosk import Model, KaldiRecognizer, SetLogLevel
@@ -50,7 +38,6 @@ GRAMMAR = json.dumps([p.lower().replace("?", "") for p in PHRASES] + ["[unk]"])
 
 
 def edit_counts(ref, hyp):
-    """(S, D, I, N) via backtrace; tokenisasi sama dengan wer() di dtw_knn.py."""
     r = ref.lower().replace("?", "").split()
     h = hyp.lower().replace("?", "").split()
     n, m = len(r), len(h)
@@ -72,7 +59,6 @@ def edit_counts(ref, hyp):
 
 _REC = None
 def get_recognizer():
-    """Satu recognizer dipakai ulang (Reset) agar tidak membuat ratusan objek Kaldi -> menghindari segmentation fault."""
     global _REC
     if _REC is None:
         _REC = KaldiRecognizer(model, 16000, GRAMMAR) if args.grammar else KaldiRecognizer(model, 16000)
@@ -103,7 +89,7 @@ out = []
 for k, r in enumerate(rows):
     hyp, ms, dur = transcribe(f"{args.root}/wav/{r['file']}")
     S, D, I, N = edit_counts(r["label"], hyp)
-    assert abs((S + D + I) / max(1, N) - wer(r["label"], hyp)) < 1e-9   # konsisten dengan wer() di dtw_knn.py
+    assert abs((S + D + I) / max(1, N) - wer(r["label"], hyp)) < 1e-9   
     out.append({"file": r["file"], "speaker": r["speaker"], "condition": r["condition"], "ref": r["label"],
                 "hyp": hyp, "wer": round(wer(r["label"], hyp), 4), "S": S, "D": D, "I": I, "N": N,
                 "exact": int(hyp.lower() == r["label"].lower().replace("?", "")), "latency_ms": round(ms, 1),

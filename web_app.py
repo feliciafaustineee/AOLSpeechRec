@@ -1,13 +1,5 @@
-"""Versi web dari app.py: tampilan di browser, LOGIKA & MODEL SAMA PERSIS.
+#Jalankan:  python web_app.py   lalu buka http://127.0.0.1:5000
 
-- Konstanta (LESSONS, PRONUNCIATION, SR, BLOCK, MIN_SECONDS, ALLOW_NEXT_ON_HAMPIR, path model)
-  diimpor langsung dari app.py, penilaian memakai penilai.analyze / penilai.judge.
-- Browser merekam mikrofon, mengubahnya ke 16 kHz int16 mono, lalu mengirim blok BLOCK sampel
-  (0,25 detik) ke server -> diperlakukan sama seperti blok dari sounddevice di app.py.
-- Tidak butuh paket tambahan (http.server bawaan Python).
-
-Jalankan:  python web_app.py   lalu buka http://127.0.0.1:5000
-"""
 import json
 import os
 import pickle
@@ -22,6 +14,7 @@ import numpy as np
 from vosk import KaldiRecognizer, Model
 
 import penilai as P
+import streaming as S
 from scorer import OTHER
 from app import (LESSONS, PRONUNCIATION, MODEL_DIR, SCORER_PATH, SR, BLOCK, MIN_SECONDS,
                  ALLOW_NEXT_ON_HAMPIR, App)
@@ -32,17 +25,15 @@ TARGETS = [t for t, _ in LESSONS]
 
 VOSK = None
 TEMPLATES = None
-ANALYZE_LOCK = threading.Lock()      # recognizer di penilai._REC dipakai bersama -> satu analisis sekaligus
+ANALYZE_LOCK = threading.Lock()      
 SESSIONS = {}
 SESSIONS_LOCK = threading.Lock()
 
 
 class Session:
-    """Padanan state rekaman di App: rec, chunks, final_text."""
     def __init__(self):
-        self.rec = None
-        self.chunks = []
-        self.final_text = ""
+        self.ss = None
+        self.active = False
         self.lock = threading.Lock()
 
 
@@ -52,51 +43,35 @@ def get_session(sid):
             SESSIONS[sid] = Session()
         return SESSIONS[sid]
 
-
-# ------------------------------------------------------------------ sama dengan App.start_record
 def start_record(s):
     with s.lock:
-        s.final_text = ""
-        s.chunks = []
-        s.rec = KaldiRecognizer(VOSK, SR)
-        s.rec.SetWords(True)
+        if s.ss is None:
+            s.ss = S.StreamSession(VOSK, TEMPLATES)
+        s.ss.begin()
+        s.active = True
 
-
-# ------------------------------------------------------------------ sama dengan App.drain_queue (per blok)
 def feed_chunk(s, data):
     with s.lock:
-        if s.rec is None:
+        if not s.active:
             return None
-        s.chunks.append(np.frombuffer(data, dtype=np.int16))
-        if s.rec.AcceptWaveform(data):
-            text = json.loads(s.rec.Result()).get("text", "")
-            if text:
-                s.final_text = (s.final_text + " " + text).strip()
-            return None                                   # label "live" tidak diubah
-        partial = json.loads(s.rec.PartialResult()).get("partial", "")
-        shown = (s.final_text + " " + partial).strip()
-        return shown or "Mendengarkan..."
+        live = s.ss.feed(data)                   
+        return live or "Mendengarkan..."
 
-
-# ------------------------------------------------------------------ sama dengan App.stop_record + show_result
 def stop_record(s, target):
     t0 = time.time()
     with s.lock:
-        if s.rec is not None:
-            last = json.loads(s.rec.FinalResult()).get("text", "")
-            if last:
-                s.final_text = (s.final_text + " " + last).strip()
-        chunks, s.chunks, s.rec = s.chunks, [], None
+        s.active = False
+        n = s.ss.n_samples if s.ss is not None else 0
 
-    audio = np.concatenate(chunks).astype(np.float64) / 32768.0 if chunks else np.zeros(0)
     out = dict(tier="senyap", live="", heard="", pairs=[], verdict="", color="", detail="",
-               score=None, label=None, recognized="", gap=None, can_next=False)
+                score=None, label=None, recognized="", gap=None, can_next=False)
 
-    if len(audio) < MIN_SECONDS * SR:
+    if n < MIN_SECONDS * SR:
         out.update(live="Tidak ada suara terdengar", verdict="Tidak terdengar, coba lagi", color="red")
     else:
-        with ANALYZE_LOCK:
-            a = P.analyze(VOSK, audio, TEMPLATES)
+        with ANALYZE_LOCK:                                # jalur offline (ucapan pertama) memakai recognizer bersama
+            a = s.ss.finish()
+        out["mode"] = a["mode"]
         tier, score, pairs = P.judge(target, a["free"], a["label"], a["gap"])
         out["tier"] = tier
         out["heard"] = a["free"]
@@ -108,7 +83,7 @@ def stop_record(s, target):
             out.update(verdict="Bagus!", color="green", can_next=True)
         elif tier == "hampir":
             out.update(verdict="Hampir benar. Ucapkan kata yang merah dengan lebih jelas.", color="orange",
-                       can_next=ALLOW_NEXT_ON_HAMPIR)
+                        can_next=ALLOW_NEXT_ON_HAMPIR)
         else:
             out.update(verdict="Coba lagi", color="red")
         if a["label"] == OTHER:
@@ -117,14 +92,12 @@ def stop_record(s, target):
             dikenali = "sama dengan target" if a["label"] == target else f"mirip \"{a['label']}\""
         gap = f"{a['gap']:.0f} dB" if a["gap"] == a["gap"] else "-"
         out.update(score=float(score), label=None if a["label"] == OTHER else a["label"], recognized=dikenali,
-                   gap=float(a["gap"]) if a["gap"] == a["gap"] else None,
-                   detail=f"Kalimat terdeteksi: {dikenali}   |   skor kata: {score:.0%}   |   ucapan di atas noise: {gap}")
+                    gap=float(a["gap"]) if a["gap"] == a["gap"] else None,
+                    detail=f"Kalimat terdeteksi: {dikenali}   |   skor kata: {score:.0%}   |   ucapan di atas noise: {gap}")
 
     out["latency_ms"] = round((time.time() - t0) * 1000)
     return out
 
-
-# ------------------------------------------------------------------ HTTP
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -179,16 +152,18 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/cancel":
                 s = get_session(sid)
                 with s.lock:
-                    s.rec, s.chunks, s.final_text = None, [], ""
+                    s.active = False
+                    if s.ss is not None:
+                        s.ss.cancel()
                 self._json({"ok": True})
-            elif url.path == "/api/speak":                 # cadangan bila browser tidak punya speechSynthesis
+            elif url.path == "/api/speak":                
                 text = json.loads(data or b"{}").get("text", "")
                 if text in TARGETS:
                     threading.Thread(target=App._say, args=(None, text), daemon=True).start()
                 self._json({"ok": True})
             else:
                 self._json({"error": "not found"}, 404)
-        except Exception as e:                            # jangan matikan server karena satu request
+        except Exception as e:                            
             self._json({"error": str(e)}, 500)
 
 
@@ -209,6 +184,7 @@ def main():
     VOSK = Model(MODEL_DIR)
     with open(SCORER_PATH, "rb") as f:
         TEMPLATES = pickle.load(f)["templates"]
+    S.warmup(VOSK, TEMPLATES) 
 
     url = f"http://{HOST}:{PORT}"
     server = ThreadingHTTPServer((HOST, PORT), Handler)

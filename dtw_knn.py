@@ -2,7 +2,6 @@ import numpy as np
 
 
 def _dtw_py(a, b):
-    """Jarak DTW antara dua urutan frame (T x D). Loop Python dengan float biasa agar cepat."""
     n, m = len(a), len(b)
     cost = np.sqrt(((a[:, None, :] - b[None, :, :]) ** 2).sum(-1)).tolist()
     inf = float("inf")
@@ -56,7 +55,6 @@ def predict(train_feats, train_labels, test_feat):
 
 
 def wer(ref, hyp):
-    """Word Error Rate: edit distance kata / jumlah kata referensi."""
     r, h = ref.lower().replace("?", "").split(), hyp.lower().replace("?", "").split()
     d = np.zeros((len(r) + 1, len(h) + 1), dtype=int)
     d[:, 0] = np.arange(len(r) + 1)

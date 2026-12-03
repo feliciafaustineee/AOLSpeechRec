@@ -28,7 +28,6 @@ t0 = time.time()
 cache = {r["file"]: features(f"{args.root}/wav/{r['file']}")[::STEP] for r in rows}
 print(f"fitur {len(cache)} klip: {time.time()-t0:.1f}s")
 
-# ---------------- Vosk (sekali per klip uji)
 SetLogLevel(-1)
 vmodel = Model(args.model)
 rec = KaldiRecognizer(vmodel, 16000, GRAMMAR)
