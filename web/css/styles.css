@@ -1,0 +1,21 @@
+/* Gaya tambahan di luar Tailwind: animasi, scrollbar, tombol disabled, spinner. */
+
+body { background-color: #F8FAFC; color: #0F172A; -webkit-tap-highlight-color: transparent; }
+@keyframes pulse-mint { 0%,100% { box-shadow: 0 0 0 0 rgba(10,186,181,.45); } 50% { box-shadow: 0 0 0 12px rgba(10,186,181,0); } }
+.btn-pulse-mint { animation: pulse-mint 2.5s infinite; }
+@keyframes pulse-rec { 0%,100% { box-shadow: 0 0 0 0 rgba(225,29,72,.45); } 50% { box-shadow: 0 0 0 22px rgba(225,29,72,0); } }
+.btn-pulse-rec { animation: pulse-rec 1.4s infinite; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-up { animation: fade-up .25s ease-out; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.shake { animation: shake .3s; }
+.level-bar { transition: height 80ms linear; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+#btn-rec:disabled { opacity: 1; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { width: 40px; height: 40px; border-radius: 9999px; border: 4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .7s linear infinite; }
+@keyframes live-dot { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+.live-dot { animation: live-dot 1s infinite; }

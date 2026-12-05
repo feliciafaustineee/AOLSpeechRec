@@ -23,6 +23,8 @@ from app import (LESSONS, PRONUNCIATION, MODEL_DIR, SCORER_PATH, SR, BLOCK, MIN_
 HOST, PORT = "127.0.0.1", 5000
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 TARGETS = [t for t, _ in LESSONS]
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+                ".js": "text/javascript; charset=utf-8"}
 
 VOSK = None
 TEMPLATES = None
@@ -37,9 +39,9 @@ class Session:
         self.active = False
         self.lock = threading.Lock()
         self.cond = threading.Condition(self.lock)
-        self.gen = 0          # nomor rekaman; potongan dari rekaman lama diabaikan
-        self.next_seq = 0     # potongan berikut yang ditunggu (urutan dijaga di server)
-        self.pending = {}     # potongan yang datang lebih cepat dari urutannya
+        self.gen = 0          
+        self.next_seq = 0     
+        self.pending = {}     
         self.live = None
 
 
@@ -107,7 +109,6 @@ def stop_record(s, target, gen, last_seq, tail):
     t0 = time.perf_counter()                              # perf_counter: time.time() di Windows beresolusi ~16 ms
     with s.lock:
         if s.active and gen == s.gen:
-            # potongan terakhir ikut di badan permintaan stop; tunggu potongan yang masih di jalan
             s.pending[last_seq] = tail
             _feed_in_order(s)
             s.cond.wait_for(lambda: s.next_seq > last_seq, timeout=1.0)
@@ -177,17 +178,27 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else b""
 
+    def _static(self, rel):
+        """Kirim file dari folder web/ (index.html, css/, js/). Path di luar web/ ditolak."""
+        full = os.path.realpath(os.path.join(WEB_DIR, rel))
+        ctype = STATIC_TYPES.get(os.path.splitext(full)[1])
+        if not full.startswith(os.path.realpath(WEB_DIR) + os.sep) or ctype is None or not os.path.isfile(full):
+            return self._json({"error": "not found"}, 404)
+        with open(full, "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
-            with open(os.path.join(WEB_DIR, "index.html"), "rb") as f:
-                body = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+            self._static("index.html")
+        elif path.startswith(("/css/", "/js/")):
+            self._static(path.lstrip("/"))
         elif path == "/api/lessons":
             self._json(dict(
                 lessons=[dict(target=t, meaning=m, pron=PRONUNCIATION.get(t, "")) for t, m in LESSONS],

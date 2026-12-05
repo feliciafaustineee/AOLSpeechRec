@@ -3,3 +3,27 @@ waktu,kalimat,mode,browser_ms,server_ms,proses
 2026-12-03 22:56:08,Please pay with cash,stream,50.2,38,37
 2026-12-03 22:56:13,Please pay with card,stream,57.6,40,39
 2026-12-03 22:56:18,Please pay with card,stream,37.9,24,20
+2026-12-06 00:02:16,Please pay with cash,stream,84.9,52,51
+2026-12-06 00:02:21,Please pay with card,stream,76.2,50,24
+2026-12-06 00:02:26,Please pay with card,stream,54.3,37,36
+2026-12-06 00:02:30,Please pay with card,stream,49.6,32,15
+2026-12-06 00:02:36,Please pay with card,stream,54.6,31,20
+2026-12-06 00:02:42,Please pay with card,stream,55.2,40,39
+2026-12-06 00:02:49,Please pay with card,stream,48.3,38,36
+2026-12-06 00:02:53,Please pay with card,stream,49.0,34,32
+2026-12-06 00:02:58,Please pay with card,stream,58.5,41,27
+2026-12-06 00:03:06,Please pay with card,stream,51.2,36,34
+2026-12-06 00:03:14,Please pay with card,stream,61.5,46,46
+2026-12-06 00:03:19,Please pay with card,stream,48.3,40,39
+2026-12-06 00:03:24,Please pay with card,stream,45.4,37,36
+2026-12-06 00:03:33,Please scan the QR code,stream,64.5,45,26
+2026-12-06 00:03:39,Please scan the QR code,stream,52.9,38,37
+2026-12-06 00:03:46,Please scan the QR code,stream,45.1,30,29
+2026-12-06 00:03:53,Please scan the QR code,stream,46.1,35,19
+2026-12-06 00:04:00,I don't have that,stream,53.8,46,31
+2026-12-06 00:04:16,Please pay with cash,stream,59.4,42,40
+2026-12-06 00:04:25,Please pay with card,stream,47.0,33,17
+2026-12-06 00:04:31,Please pay with card,stream,59.3,38,36
+2026-12-06 00:06:18,Please pay with cash,stream,65.1,42,42
+2026-12-06 00:06:23,Please pay with cash,stream,59.8,40,38
+2026-12-06 00:06:33,Please pay with card,stream,55.1,37,36
