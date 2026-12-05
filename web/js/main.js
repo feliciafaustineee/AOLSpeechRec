@@ -1,8 +1,3 @@
-// Titik awal: ambil data latihan dari server saat halaman siap, dan shortcut Spasi untuk merekam.
-
-// ===================================================================
-// Boot
-// ===================================================================
 window.addEventListener("DOMContentLoaded", async () => {
     icons();
     try {

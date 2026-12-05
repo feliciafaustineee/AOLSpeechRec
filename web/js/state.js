@@ -1,8 +1,3 @@
-// State aplikasi + helper umum + riwayat & latensi yang disimpan di localStorage.
-
-// ===================================================================
-// State
-// ===================================================================
 let LESSONS = [];            // [{target, meaning, pron}]
 let CFG = { sr: 16000, block: 4000 };
 const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));

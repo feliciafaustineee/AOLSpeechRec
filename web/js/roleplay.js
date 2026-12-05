@@ -1,8 +1,3 @@
-// Simulasi pembeli turis: pilih jawaban yang tepat, lalu latih mengucapkannya.
-
-// ===================================================================
-// Roleplay
-// ===================================================================
 let scenarioIdx = -1;
 function openRoleplay() {
     nextScenario();

@@ -1,8 +1,3 @@
-// Halaman latihan: rekam mikrofon -> kirim potongan audio -> Berhenti -> tampilkan hasil penilaian & latensi.
-
-// ===================================================================
-// Practice page
-// ===================================================================
 function rotated(i) { const n = LESSONS.length; return LESSONS.map((_, k) => (i + k) % n); }
 function stageQueue(s) { return STAGES[s].items.map(idxOf).filter(i => i >= 0); }
 function defaultQueue() {

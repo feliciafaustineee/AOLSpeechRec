@@ -1,8 +1,3 @@
-// Navigasi antar halaman dan render halaman Home, History, 10 Frasa, serta statistik di header.
-
-// ===================================================================
-// Navigation
-// ===================================================================
 function switchTab(tab, sub = null) {
     if (currentTab === "practice" && tab !== "practice") cancelRecord();
     currentTab = tab;

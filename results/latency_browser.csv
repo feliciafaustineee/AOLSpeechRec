@@ -27,3 +27,17 @@ waktu,kalimat,mode,browser_ms,server_ms,proses
 2026-12-06 00:06:18,Please pay with cash,stream,65.1,42,42
 2026-12-06 00:06:23,Please pay with cash,stream,59.8,40,38
 2026-12-06 00:06:33,Please pay with card,stream,55.1,37,36
+2026-12-06 00:11:19,Please pay with cash,stream,113.8,67,50
+2026-12-06 00:11:25,Please pay with card,stream,55.4,42,26
+2026-12-06 00:11:32,Please scan the QR code,stream,71.2,44,43
+2026-12-06 00:11:38,Please scan the QR code,stream,59.7,39,37
+2026-12-06 00:11:43,I don't have that,stream,71.9,44,27
+2026-12-06 00:11:47,Sold out,stream,63.5,55,54
+2026-12-06 00:11:51,How much is this?,stream,78.2,64,28
+2026-12-06 00:11:56,Thank you very much,stream,55.4,34,33
+2026-12-06 00:12:01,Please wait a moment,stream,40.5,27,24
+2026-12-06 00:12:07,Please wait a moment,stream,53.9,34,33
+2026-12-06 00:12:19,Do you need a bag?,stream,70.0,48,34
+2026-12-06 00:12:24,Do you need a bag?,stream,54.5,40,39
+2026-12-06 00:12:30,Here is your change,stream,57.2,37,36
+2026-12-06 00:12:34,Here is your change,stream,48.9,41,40

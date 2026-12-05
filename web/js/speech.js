@@ -1,8 +1,3 @@
-// Suara contoh ("Dengarkan contoh"): speechSynthesis browser, cadangan pyttsx3 di server.
-
-// ===================================================================
-// Text-to-speech ("Dengarkan contoh")
-// ===================================================================
 let voices = [];
 function loadVoices() { if ("speechSynthesis" in window) voices = speechSynthesis.getVoices(); }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }

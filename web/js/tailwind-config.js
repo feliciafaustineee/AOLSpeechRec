@@ -1,5 +1,3 @@
-// Konfigurasi warna & font Tailwind. Harus dimuat SETELAH CDN Tailwind (yang membuat objek `tailwind`).
-
 tailwind.config = {
     theme: {
         extend: {
