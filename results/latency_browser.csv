@@ -41,3 +41,10 @@ waktu,kalimat,mode,browser_ms,server_ms,proses
 2026-12-06 00:12:24,Do you need a bag?,stream,54.5,40,39
 2026-12-06 00:12:30,Here is your change,stream,57.2,37,36
 2026-12-06 00:12:34,Here is your change,stream,48.9,41,40
+2026-12-06 00:14:04,Please pay with cash,stream,93.8,62,29
+2026-12-06 11:16:46,I don't have that,stream,131.6,94,25
+2026-12-06 11:17:19,I don't have that,stream,44.7,25,24
+2026-12-06 11:17:23,I don't have that,stream,39.1,17,16
+2026-12-06 11:37:59,I don't have that,stream,75.2,62,16
+2026-12-06 11:38:05,Sold out,stream,70.5,35,34
+2026-12-06 11:38:08,Sold out,stream,46.6,37,36
