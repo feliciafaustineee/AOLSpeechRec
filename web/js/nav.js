@@ -221,9 +221,10 @@ function renderHistory(filter) {
 }
 
 function resetHistory() {
-    if (!confirm("Hapus semua riwayat latihan di browser ini?")) return;
+    if (!confirm(authUser ? "Hapus semua riwayat latihan di akun ini?" : "Hapus semua riwayat latihan di browser ini?")) return;
     history = {};
-    saveHistory();
+    if (authUser) fetch("/api/history/reset", { method: "POST" }).catch(() => {});
+    else saveHistory();
     renderStats();
     renderHistory("all");
 }

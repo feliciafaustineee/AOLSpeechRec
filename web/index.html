@@ -16,7 +16,7 @@
 
     <!-- ================= HEADER ================= -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-3">
             <button onclick="switchTab('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
                 <div class="w-10 h-10 rounded-2xl bg-mint flex items-center justify-center text-white shadow-sm group-hover:bg-mint-dark transition-colors">
                     <i data-lucide="audio-waveform" class="w-6 h-6"></i>
@@ -43,9 +43,20 @@
                 </button>
             </nav>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs sm:text-sm font-bold" title="Streak latihan berturut-turut">
+            <div class="flex items-center gap-1.5 sm:gap-3">
+                <div class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-700 text-xs sm:text-sm font-bold whitespace-nowrap" title="Streak latihan berturut-turut">
                     <span class="text-base leading-none">🔥</span><span id="streak-text">0 Hari</span>
+                </div>
+                <button id="auth-btn" onclick="goLogin()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-mint hover:bg-mint-dark text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+                    <i data-lucide="log-in" class="w-4 h-4"></i><span class="hidden sm:inline">Masuk / Daftar</span><span class="sm:hidden">Masuk</span>
+                </button>
+                <div id="auth-user" class="hidden items-center gap-1.5 sm:gap-2">
+                    <span id="auth-pill" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-mint-light border border-mint-border text-mint-dark text-xs sm:text-sm font-semibold" title="Riwayat tersimpan di akun ini">
+                        <i data-lucide="user" class="w-4 h-4"></i><span id="auth-name" class="hidden sm:inline max-w-[10rem] truncate"></span>
+                    </span>
+                    <button onclick="doLogout()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold transition-colors" title="Keluar">
+                        <i data-lucide="log-out" class="w-4 h-4"></i><span class="hidden sm:inline">Keluar</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -356,6 +367,7 @@
     <script src="js/speech.js"></script>
     <script src="js/practice.js"></script>
     <script src="js/roleplay.js"></script>
+    <script src="js/auth.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

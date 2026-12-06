@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk — UMKM SpeakUp</title>
+    <script src="https://cdn.tailwindcss.com/3.4.5"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+    <script src="js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-mint-light selection:text-mint-dark">
+
+    <main class="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+        <div class="w-full max-w-4xl grid lg:grid-cols-2 rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-sm fade-up">
+
+            <!-- Panel kiri (desktop): identitas aplikasi -->
+            <section class="relative hidden lg:flex flex-col justify-between p-10 bg-gradient-to-br from-mint to-mint-dark text-white overflow-hidden">
+                <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10"></div>
+                <div class="absolute -left-10 -bottom-20 w-56 h-56 rounded-full bg-white/10"></div>
+                <div class="relative flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center">
+                        <i data-lucide="audio-waveform" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-extrabold text-xl tracking-tight block leading-none">UMKMSpeak</span>
+                        <span class="text-[11px] font-medium text-white/80">English for Local Merchants</span>
+                    </div>
+                </div>
+                <div class="relative space-y-5">
+                    <h1 class="font-display font-extrabold text-3xl leading-tight">Siap melayani pembeli turis dengan percaya diri.</h1>
+                    <ul class="space-y-3 text-sm text-white/90">
+                        <li class="flex items-center gap-2.5"><i data-lucide="mic" class="w-4 h-4 shrink-0"></i>10 kalimat penting untuk jualan</li>
+                        <li class="flex items-center gap-2.5"><i data-lucide="history" class="w-4 h-4 shrink-0"></i>Riwayat latihan tersimpan di akun</li>
+                        <li class="flex items-center gap-2.5"><i data-lucide="monitor-smartphone" class="w-4 h-4 shrink-0"></i>Lanjutkan dari browser mana saja</li>
+                    </ul>
+                </div>
+                <p class="relative text-xs text-white/70">Penilaian ucapan berjalan di komputer Anda sendiri.</p>
+            </section>
+
+            <!-- Panel kanan: form Masuk / Daftar -->
+            <section class="p-6 sm:p-10 space-y-6">
+                <div class="flex items-center gap-2.5 lg:hidden">
+                    <div class="w-10 h-10 rounded-2xl bg-mint flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="audio-waveform" class="w-6 h-6"></i>
+                    </div>
+                    <span class="font-display font-extrabold text-lg tracking-tight text-slate-900">UMKM<span class="text-mint">Speak</span></span>
+                </div>
+
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/70 w-full">
+                    <button id="tab-register" type="button" onclick="setMode('register')" class="flex-1 px-4 py-2 rounded-xl text-sm font-semibold transition-all">Daftar</button>
+                    <button id="tab-login" type="button" onclick="setMode('login')" class="flex-1 px-4 py-2 rounded-xl text-sm font-semibold transition-all">Masuk</button>
+                </div>
+
+                <div>
+                    <h2 id="form-title" class="font-display font-bold text-2xl text-slate-900">Buat akun baru</h2>
+                    <p id="form-sub" class="text-sm text-slate-500 mt-1">Daftar sekali, riwayat latihan Anda tersimpan dan bisa dibuka dari browser lain.</p>
+                </div>
+
+                <form id="auth-form" onsubmit="submitForm(event)" class="space-y-4" novalidate>
+                    <label class="block">
+                        <span class="text-xs font-semibold text-slate-500">Username</span>
+                        <input id="username" type="text" autocomplete="username" maxlength="20" required autofocus
+                               class="mt-1 w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-mint focus:ring-2 focus:ring-mint-light">
+                    </label>
+                    <label class="block">
+                        <span class="text-xs font-semibold text-slate-500">Password</span>
+                        <div class="relative mt-1">
+                            <input id="password" type="password" autocomplete="new-password" required
+                                   class="w-full pl-3.5 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:border-mint focus:ring-2 focus:ring-mint-light">
+                            <button type="button" onclick="togglePassword()" id="pw-toggle" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100" title="Tampilkan password">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </label>
+                    <p id="form-hint" class="text-xs text-slate-400">Username 3–20 karakter (huruf, angka, _). Password minimal 6 karakter.</p>
+                    <p id="form-error" class="hidden text-sm font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+                    <button id="submit-btn" type="submit" class="w-full py-3 rounded-xl bg-mint hover:bg-mint-dark text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors">
+                        <span id="submit-text">Daftar</span><i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <div class="flex items-center gap-3 text-xs text-slate-400">
+                    <div class="flex-1 h-px bg-slate-200"></div><span>atau</span><div class="flex-1 h-px bg-slate-200"></div>
+                </div>
+
+                <div class="text-center space-y-1.5">
+                    <button id="guest-btn" type="button" onclick="continueAsGuest()" class="w-full py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 font-semibold text-sm transition-colors">
+                        Lanjut sebagai tamu
+                    </button>
+                    <p class="text-xs text-slate-400">Riwayat tamu disimpan di browser ini dan bisa dipindahkan ke akun saat Anda mendaftar nanti.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/login.js"></script>
+</body>
+</html>

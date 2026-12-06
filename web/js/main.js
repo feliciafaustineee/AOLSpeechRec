@@ -10,9 +10,12 @@ window.addEventListener("DOMContentLoaded", async () => {
             <p class="text-sm mt-1">Jalankan <code class="px-1.5 py-0.5 rounded bg-slate-100">python web_app.py</code> lalu buka halaman lewat alamat yang ditampilkan.</p>`;
         return;
     }
+    await initAuth();            
+    if (needLoginPage()) { location.replace(LOGIN_URL); return; }   // user baru -> halaman Masuk/Daftar
     $("boot-msg").remove();
     renderStats();
     switchTab("home");
+    if (authUser) { await offerImport(); refreshAll(); }   // sekali per akun: pindahkan riwayat tamu ke akun
 });
 
 // Spasi = mulai/berhenti merekam (hanya di halaman latihan)

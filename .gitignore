@@ -1,2 +1,4 @@
 __pycache__/
 results/_cache*
+results/umkmspeak.db
+results/umkmspeak.db-journal

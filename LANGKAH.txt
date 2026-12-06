@@ -18,7 +18,7 @@ Jalankan dari dalam folder aol_v2.
 
 File yang dibutuhkan aplikasi:
    app.py, penilai.py, streaming.py, mfcc.py, dtw_knn.py, scorer.py,
-   web_app.py + folder web/ (index.html, css/, js/) (khusus versi web),
+   web_app.py + folder web/ (index.html, login.html, css/, js/) (khusus versi web),
    folder model/, models/scorer_clean+noise.pkl
  
 Kalau menambah atau mengganti rekaman dataset:

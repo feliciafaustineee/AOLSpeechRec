@@ -316,9 +316,7 @@ function showResult(r, target, t0, idx) {
 
     // simpan riwayat (hanya rekaman yang benar-benar dinilai)
     if (["bagus", "hampir", "ulang"].includes(r.tier)) {
-        (history[target] = history[target] || []).push({ t: Date.now(), tier: r.tier, score: r.score, pairs: r.pairs, heard: r.heard });
-        if (history[target].length > 20) history[target].shift();
-        saveHistory();
+        recordAttempt(target, { t: Date.now(), tier: r.tier, score: r.score, pairs: r.pairs, heard: r.heard });   // tamu: localStorage, login: server
         renderStats();
         const st = statusOf(target);
         $("pr-status").className = `text-xs font-semibold ${STATUS_UI[st].text}`;
