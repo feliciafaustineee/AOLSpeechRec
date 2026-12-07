@@ -11,14 +11,13 @@ window.addEventListener("DOMContentLoaded", async () => {
         return;
     }
     await initAuth();            
-    if (needLoginPage()) { location.replace(LOGIN_URL); return; }   // user baru -> halaman Masuk/Daftar
+    if (needLoginPage()) { location.replace(LOGIN_URL); return; }  
     $("boot-msg").remove();
     renderStats();
     switchTab("home");
-    if (authUser) { await offerImport(); refreshAll(); }   // sekali per akun: pindahkan riwayat tamu ke akun
+    if (authUser) { await offerImport(); refreshAll(); }   
 });
 
-// Spasi = mulai/berhenti merekam (hanya di halaman latihan)
 document.addEventListener("keydown", e => {
     if (currentTab !== "practice" || e.code !== "Space" || e.repeat) return;
     if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
