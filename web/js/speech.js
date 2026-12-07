@@ -6,8 +6,10 @@ function pickVoice() {
 }
 function speak(text, btn = null) {
     if (rec.recording || rec.busy) return;
-    if (!("speechSynthesis" in window)) {            // cadangan: pyttsx3 di server (sama seperti app.py)
-        fetch("/api/speak", { method: "POST", body: JSON.stringify({ text }) });
+        const noVoice = !("speechSynthesis" in window) || !voices.some(v => /^en/.test(v.lang));
+    if (noVoice) {                                  
+        const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        new Audio(`/audio/${slug}.wav`).play().catch(() => {});
         return;
     }
     speechSynthesis.cancel();

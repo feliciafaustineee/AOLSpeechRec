@@ -26,7 +26,7 @@ HOST, PORT = "127.0.0.1", 5000
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 TARGETS = [t for t, _ in LESSONS]
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
-                ".js": "text/javascript; charset=utf-8"}
+                ".js": "text/javascript; charset=utf-8", ".wav": "audio/wav"}
 
 VOSK = None
 TEMPLATES = None
@@ -163,7 +163,8 @@ def stop_record(s, target, gen, last_seq, tail):
     return out
 
 class Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"                         # keep-alive: tiap respons wajib Content-Length
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True   
 
     def log_message(self, *args):
         pass
@@ -286,8 +287,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             self._static("index.html")
         elif path in ("/login", "/login.html"):            # halaman Masuk / Daftar
-            self._static("login.html")
-        elif path.startswith(("/css/", "/js/")):
+            self._static("login.html")    
+        elif path.startswith(("/css/", "/js/", "/audio/")):
             self._static(path.lstrip("/"))
         elif path == "/api/lessons":
             self._json(dict(
@@ -395,7 +396,9 @@ def main():
     url = f"http://{HOST}:{PORT}"
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"Siap! Buka {url} di browser (Ctrl+C untuk berhenti).")
-    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    if sys.platform == "win32":
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    
     try:
         server.serve_forever()
     except KeyboardInterrupt:
