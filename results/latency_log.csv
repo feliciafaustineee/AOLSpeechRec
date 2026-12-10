@@ -94,3 +94,19 @@ waktu,kalimat,mode,ms,mikrofon,antrean,proses
 2026-12-06 23:41:46,Please pay with cash,stream,46,0,0,44
 2026-12-06 23:41:52,Please pay with cash,stream,35,0,0,34
 2026-12-07 23:54:03,Please pay with card,stream,46,0,0,35
+2026-12-10 16:53:36,Please pay with cash,stream,95,0,0,42
+2026-12-10 16:53:40,Please pay with card,stream,41,0,0,39
+2026-12-10 16:53:45,Please scan the QR code,stream,47,0,0,26
+2026-12-10 16:53:49,I don't have that,stream,34,0,0,18
+2026-12-10 16:53:52,Sold out,stream,40,0,0,39
+2026-12-10 16:53:55,Sold out,stream,39,0,0,22
+2026-12-10 16:53:58,Sold out,stream,36,0,0,35
+2026-12-10 16:54:03,How much is this?,stream,39,0,0,38
+2026-12-10 16:54:07,Thank you very much,stream,42,0,0,25
+2026-12-10 16:54:11,Please wait a moment,stream,42,0,0,25
+2026-12-10 16:54:15,Do you need a bag?,stream,37,0,0,17
+2026-12-10 16:54:18,Do you need a bag?,stream,33,0,0,32
+2026-12-10 16:54:22,Do you need a bag?,stream,39,0,0,38
+2026-12-10 16:54:25,Here is your change,stream,52,0,0,51
+2026-12-10 16:54:30,Here is your change,stream,34,0,0,24
+2026-12-10 16:54:35,Here is your change,stream,36,0,0,35
